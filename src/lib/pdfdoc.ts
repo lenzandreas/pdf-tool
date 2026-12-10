@@ -26,15 +26,22 @@ export class InvalidPdfError extends Error {
   }
 }
 
-/** Loads a PDF with pdf-lib and turns its errors into readable ones. */
-export async function loadPdf(bytes: Uint8Array): Promise<PDFDocument> {
-  let doc: PDFDocument;
+/**
+ * Opens a PDF with pdf-lib as it is, for changing it in place, and turns
+ * its errors into readable ones.
+ */
+export async function parsePdf(bytes: Uint8Array): Promise<PDFDocument> {
   try {
-    doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    return await PDFDocument.load(bytes, { updateMetadata: false });
   } catch (err) {
     if (err instanceof Error && /encrypted/i.test(err.message)) throw new EncryptedPdfError();
     throw new InvalidPdfError(err);
   }
+}
+
+/** Loads a PDF with pdf-lib as a source for copying pages into a new file. */
+export async function loadPdf(bytes: Uint8Array): Promise<PDFDocument> {
+  const doc = await parsePdf(bytes);
   prepareSourceForCopy(doc);
   return doc;
 }

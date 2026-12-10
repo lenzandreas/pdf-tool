@@ -10,7 +10,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { preview, type PreviewServer } from 'vite';
 import { PDFDocument } from 'pdf-lib';
 import { unzipSync } from 'fflate';
-import { SECRETS, makeSample } from '../fixtures/make.ts';
+import { SCAN_TEXT, SECRETS, makeSample, makeScan } from '../fixtures/make.ts';
 import { containsSecret } from '../leak-scan.ts';
 
 let server: PreviewServer;
@@ -189,5 +189,116 @@ test('organize, numbers, metadata, export and images run', async () => {
   out = await clickAndDownload(page, 'Create PDF');
   doc = await PDFDocument.load(out);
   assert.equal(doc.getPageCount(), 1);
+  await page.close();
+});
+
+/** Image list as pdfimages prints it: page, width, height, colour and encoding of each placement. */
+function imageList(bytes: Uint8Array): { page: number; width: number; height: number; color: string; enc: string }[] {
+  const file = join(dir, `img-${Date.now()}.pdf`);
+  writeFileSync(file, bytes);
+  return execFileSync('pdfimages', ['-list', file], { encoding: 'utf8' })
+    .split('\n')
+    .slice(2)
+    .filter((l) => l.trim())
+    .map((l) => l.trim().split(/\s+/))
+    .map((c) => ({ page: Number(c[0]), width: Number(c[3]), height: Number(c[4]), color: c[5], enc: c[8] }));
+}
+
+test('compress scales scanned images down and keeps the text layer', async () => {
+  let page = await open('compress');
+  // A 1500 × 1000 photo-like JPEG made by the browser at high quality.
+  const jpeg = new Uint8Array(
+    await page.evaluate(async () => {
+      const c = new OffscreenCanvas(1500, 1000);
+      const g = c.getContext('2d')!;
+      for (let y = 0; y < 1000; y += 10)
+        for (let x = 0; x < 1500; x += 10) {
+          g.fillStyle = `rgb(${(x * 13) % 256}, ${(y * 7) % 256}, ${((x + y) * 3) % 256})`;
+          g.fillRect(x, y, 10, 10);
+        }
+      const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.98 });
+      return [...new Uint8Array(await blob.arrayBuffer())];
+    }),
+  );
+  const scan = await makeScan(jpeg);
+  await upload(page, [{ name: 'scan.pdf', data: scan }]);
+  let out = await clickAndDownload(page, 'Compress and download');
+  await page.locator('.status-success').waitFor();
+  assert.match(await page.locator('.status').textContent() ?? '', /2 of 2 images/);
+  assert.ok(out.length < scan.length / 10, `${out.length} vs ${scan.length}`);
+  const images = imageList(out);
+  // The 1200 × 1600 picture is drawn at most 6.9 × 9.2 inches: 1031 × 1375 pixels at 150 dpi.
+  assert.deepEqual(images.find((i) => i.page === 1), { page: 1, width: 1031, height: 1375, color: 'rgb', enc: 'jpeg' });
+  // The JPEG is drawn 2 inches wide: 300 × 200 pixels.
+  assert.deepEqual(images.find((i) => i.page === 3), { page: 3, width: 300, height: 200, color: 'rgb', enc: 'jpeg' });
+  assert.match(pdfText(out, 1), new RegExp(SCAN_TEXT));
+  // The picture still looks the same.
+  for (const [fx, fy] of [[0.2, 0.3], [0.5, 0.45]]) {
+    assert.ok(Math.abs(grayAt(out, 1, fx, fy) - grayAt(scan, 1, fx, fy)) < 12, `pixel at ${fx},${fy}`);
+  }
+  await page.close();
+
+  // Greyscale and strong compression.
+  page = await open('compress');
+  await upload(page, [{ name: 'scan.pdf', data: scan }]);
+  await page.getByLabel('Strong').check();
+  await page.getByLabel('Convert images to greyscale').check();
+  const strong = await clickAndDownload(page, 'Compress and download');
+  assert.ok(strong.length < out.length, 'strong is smaller than medium');
+  assert.equal(imageList(strong).find((i) => i.page === 3)?.width, 200);
+  await page.close();
+
+  // A file without images cannot be made smaller and nothing is downloaded.
+  page = await open('compress');
+  await upload(page, [{ name: 'sample.pdf', data: sample }]);
+  let downloaded = false;
+  page.on('download', () => (downloaded = true));
+  await page.getByRole('button', { name: 'Compress and download' }).click();
+  await page.getByText('cannot be made noticeably smaller').waitFor();
+  assert.equal(downloaded, false);
+  await page.close();
+});
+
+test('the compress checkbox in merge and images to PDF shrinks images', async () => {
+  const scan = await makeScan();
+  let page = await open('merge');
+  await upload(page, [{ name: 'scan.pdf', data: scan }, { name: 'sample.pdf', data: sample }]);
+  await page.locator('.file-row').nth(1).waitFor();
+  await page.getByLabel('Compress images').check();
+  await page.getByLabel('Compression').selectOption('strong');
+  let out = await clickAndDownload(page, 'Merge and download');
+  assert.equal((await PDFDocument.load(out)).getPageCount(), 6);
+  // 495 pt at 100 dpi: 688 pixels wide.
+  assert.deepEqual(imageList(out).find((i) => i.page === 1), { page: 1, width: 688, height: 916, color: 'rgb', enc: 'jpeg' });
+  assert.match(pdfText(out, 1), new RegExp(SCAN_TEXT));
+  await page.close();
+
+  // Without the box ticked nothing changes.
+  page = await open('merge');
+  await upload(page, [{ name: 'scan.pdf', data: scan }, { name: 'sample.pdf', data: sample }]);
+  await page.locator('.file-row').nth(1).waitFor();
+  out = await clickAndDownload(page, 'Merge and download');
+  assert.equal(imageList(out).find((i) => i.page === 1)?.width, 1200);
+  await page.close();
+
+  page = await open('images');
+  const photo = await page.evaluate(async () => {
+    const c = new OffscreenCanvas(3000, 4000);
+    const g = c.getContext('2d')!;
+    for (let y = 0; y < 4000; y += 20)
+      for (let x = 0; x < 3000; x += 20) {
+        g.fillStyle = `rgb(${(x * 13) % 256}, ${(y * 7) % 256}, ${((x + y) * 3) % 256})`;
+        g.fillRect(x, y, 20, 20);
+      }
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await upload(page, [{ name: 'photo.jpg', data: new Uint8Array(photo), mime: 'image/jpeg' }]);
+  await page.locator('.thumb').first().waitFor();
+  await page.getByLabel('Compress images').check();
+  out = await clickAndDownload(page, 'Create PDF');
+  const [img] = imageList(out);
+  assert.ok(img.width < 3000 && img.width > 1000, String(img.width));
+  assert.ok(out.length < photo.length / 2, `${out.length} vs ${photo.length}`);
   await page.close();
 });

@@ -155,6 +155,28 @@ const en = {
   metaSave: 'Save changes and download',
   metaStrip: 'Remove all metadata and download',
   metaHint: 'Saving always writes a fresh file: hidden XMP data, bookmarks, attachments and earlier revisions are dropped.',
+
+  // compress
+  compressTitle: 'Compress',
+  compressDesc: 'Make PDFs with scans or photos smaller by storing their images more compactly.',
+  compressLevel: 'Compression',
+  compressOption: 'Compress images',
+  compressLightShort: 'Light (200 dpi)',
+  compressMediumShort: 'Medium (150 dpi)',
+  compressStrongShort: 'Strong (100 dpi)',
+  compressLight: 'Light: 200 dpi, best quality',
+  compressMedium: 'Medium: 150 dpi, good for screen and printing',
+  compressStrong: 'Strong: 100 dpi, smallest file',
+  compressGray: 'Convert images to greyscale',
+  compressButton: 'Compress and download',
+  compressProgress: 'Compressing image {n} of {total}…',
+  compressDone: 'Done: {before} → {after} ({percent} % smaller). {count} of {total} images were made smaller.',
+  compressNoGain:
+    'This file cannot be made noticeably smaller with these settings ({before}). Its images are probably already compressed, or it has few images. Nothing was downloaded.',
+  compressUnsupported:
+    '{n} image(s) are stored in a form this tool cannot change (for example black-and-white fax or JBIG2 scans, or CMYK) and were kept as they are.',
+  compressHint:
+    'Only images are changed, and only when the new version is smaller. Text, a recognised text layer (OCR), links, bookmarks, form fields and metadata are kept. Images are saved as JPEG, which suits scans and photos.',
 };
 
 export type Key = keyof typeof en;
@@ -307,6 +329,27 @@ const de: Record<Key, string> = {
   metaSave: 'Änderungen speichern und herunterladen',
   metaStrip: 'Alle Metadaten entfernen und herunterladen',
   metaHint: 'Beim Speichern entsteht immer eine neue Datei: versteckte XMP-Daten, Lesezeichen, Anhänge und frühere Bearbeitungsstände entfallen.',
+
+  compressTitle: 'Verkleinern',
+  compressDesc: 'PDFs mit Scans oder Fotos verkleinern, indem die Bilder platzsparender gespeichert werden.',
+  compressLevel: 'Stärke',
+  compressOption: 'Bilder verkleinern',
+  compressLightShort: 'Leicht (200 dpi)',
+  compressMediumShort: 'Mittel (150 dpi)',
+  compressStrongShort: 'Stark (100 dpi)',
+  compressLight: 'Leicht: 200 dpi, beste Qualität',
+  compressMedium: 'Mittel: 150 dpi, gut für Bildschirm und Druck',
+  compressStrong: 'Stark: 100 dpi, kleinste Datei',
+  compressGray: 'Bilder in Graustufen umwandeln',
+  compressButton: 'Verkleinern und herunterladen',
+  compressProgress: 'Bild {n} von {total} wird verkleinert…',
+  compressDone: 'Fertig: {before} → {after} ({percent} % kleiner). {count} von {total} Bildern wurden verkleinert.',
+  compressNoGain:
+    'Diese Datei lässt sich mit diesen Einstellungen nicht spürbar verkleinern ({before}). Die Bilder sind vermutlich schon komprimiert, oder sie enthält kaum Bilder. Es wurde nichts heruntergeladen.',
+  compressUnsupported:
+    '{n} Bild(er) liegen in einer Form vor, die dieses Werkzeug nicht ändern kann (z. B. Schwarz-Weiß-Scans als Fax oder JBIG2, oder CMYK), und bleiben unverändert.',
+  compressHint:
+    'Es werden nur Bilder geändert, und nur wenn die neue Fassung kleiner ist. Text, eine erkannte Textebene (OCR), Links, Lesezeichen, Formularfelder und Metadaten bleiben erhalten. Bilder werden als JPEG gespeichert, was für Scans und Fotos gut passt.',
 };
 
 export type Lang = 'de' | 'en';

@@ -19,6 +19,7 @@ auf Deutsch und Englisch.*
 | Images to PDF | JPG, PNG, WebP … into one PDF (A4, US Letter or image size). Phone photos are turned upright. |
 | PDF to images | Every page as PNG or JPG at 72, 150 or 300 dpi. |
 | Page numbers | Stamp page numbers in six positions and several formats. |
+| Compress | Make PDFs with scans or photos smaller: images are scaled down to 200, 150 or 100 dpi and saved as JPEG, optionally in greyscale. Text and OCR layers are kept. |
 | Metadata | View, edit or remove title, author and the like. |
 
 ## Privacy
@@ -58,6 +59,30 @@ The browser tests build a PDF with secrets hidden on the page, in the
 metadata, in an attachment, in private page data and behind a link, blacken
 it through the real user interface, and then search every byte of the result
 (including compressed and unreferenced data) to make sure none of them is left.
+
+## How compressing works
+
+Scans are usually stored at 300 dpi or more, far more detail than a screen
+or an office printer needs. **Compress** looks at every image in the PDF,
+works out how large it is drawn on the page, and
+
+1. scales it down if it is stored at a clearly higher resolution than the
+   chosen level (Light 200 dpi, Medium 150 dpi, Strong 100 dpi),
+2. saves it again as JPEG (quality 85 %, 75 % or 60 %), optionally in greyscale, and
+3. keeps the new version only if it is smaller than the original.
+
+Everything else stays as it is: text, a recognised text layer (OCR), fonts,
+vector graphics, links, bookmarks, form fields and metadata, so a searchable
+scan stays searchable. Some images are left alone on purpose: black-and-white
+scans stored as 1-bit images (CCITT fax, JBIG2), which are already small and
+would only get blurry as JPEG; CMYK and other print colour spaces; image masks;
+and JPEG 2000. If nothing could be made smaller, the tool says so and
+downloads nothing. A digital signature in the file becomes invalid, as with
+any change to a signed PDF.
+
+**Merge**, **Organize pages** and **Images to PDF** have the same option as a
+**Compress images** checkbox next to the download button (Light, Medium or
+Strong). Phone photos in *Images to PDF* in particular often shrink a lot.
 
 ## Hosting on netcup (or any web space)
 

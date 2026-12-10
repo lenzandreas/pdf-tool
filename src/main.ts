@@ -9,9 +9,10 @@ import { imagesTool } from './tools/images.ts';
 import { exportTool } from './tools/export.ts';
 import { numbersTool } from './tools/numbers.ts';
 import { metadataTool } from './tools/metadata.ts';
+import { compressTool } from './tools/compress.ts';
 import type { Tool } from './tools/types.ts';
 
-const TOOLS: Tool[] = [mergeTool, splitTool, redactTool, organizeTool, imagesTool, exportTool, numbersTool, metadataTool];
+const TOOLS: Tool[] = [mergeTool, splitTool, redactTool, organizeTool, imagesTool, exportTool, numbersTool, compressTool, metadataTool];
 const REPO = 'https://github.com/lenzandreas/pdf-tool';
 
 const app = document.getElementById('app')!;

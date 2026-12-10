@@ -154,6 +154,9 @@ input:focus-visible, select:focus-visible, .btn:focus-visible, .dropzone:focus-v
 /* split modes */
 .modes { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
 .modes legend { padding: 0 0.3rem; font-weight: 600; }
+.compress-option { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; min-height: 2.4rem; }
+.compress-option select[hidden] { display: none; }
+.tool-compress .modes + .choice { margin-top: 0.75rem; }
 .mode-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .mode-row input[type='text'] { flex: 1 1 200px; }
 

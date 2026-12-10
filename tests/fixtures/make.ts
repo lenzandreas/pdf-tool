@@ -1,5 +1,5 @@
 // Builds test PDFs that hide secrets in many places a careless tool would leak.
-import { PDFDocument, PDFName, PDFString, StandardFonts, degrees } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFOperator, PDFOperatorNames, PDFString, StandardFonts, degrees } from 'pdf-lib';
 
 export const SECRETS = {
   page1: 'SECRETALPHA123',
@@ -46,4 +46,77 @@ export async function makeSample(): Promise<Uint8Array> {
 
   await doc.attach(new TextEncoder().encode(SECRETS.attachment), 'secret.txt', { mimeType: 'text/plain' });
   return doc.save({ useObjectStreams: false });
+}
+
+export const SCAN_TEXT = 'SCANNED TEXT LAYER';
+
+/**
+ * A "scanned" document: page 1 holds a 1200 × 1600 RGB picture (Flate,
+ * PNG predictor) drawn at 4 × 5.33 inches, i.e. 300 dpi, under an
+ * invisible text layer like OCR software writes. Page 2 holds the same
+ * picture twice, once small, once inside a form XObject at full page
+ * width. If `jpeg` is given, page 3 shows it at 2 inches wide.
+ */
+export async function makeScan(jpeg?: Uint8Array): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const [w, h] = [1200, 1600];
+  // PNG predictor "Up" on every row: a smooth gradient with some texture.
+  const rowBytes = w * 3;
+  const raw = new Uint8Array(h * (rowBytes + 1));
+  for (let y = 0; y < h; y++) {
+    const row = y * (rowBytes + 1);
+    raw[row] = 0;
+    for (let x = 0; x < w; x++) {
+      const o = row + 1 + x * 3;
+      const noise = (x * 7919 + y * 104729) % 23;
+      raw[o] = (x / w) * 200 + noise;
+      raw[o + 1] = (y / h) * 200 + noise;
+      raw[o + 2] = 120 + ((x ^ y) & 31);
+    }
+  }
+  const { zlibSync } = await import('fflate');
+  const image = doc.context.register(
+    doc.context.stream(zlibSync(raw), {
+      Type: 'XObject',
+      Subtype: 'Image',
+      Width: w,
+      Height: h,
+      ColorSpace: 'DeviceRGB',
+      BitsPerComponent: 8,
+      Filter: 'FlateDecode',
+      DecodeParms: { Predictor: 15, Colors: 3, Columns: w, BitsPerComponent: 8 },
+    }),
+  );
+
+  const p1 = doc.addPage([595, 842]);
+  p1.node.setXObject(PDFName.of('Im0'), image);
+  p1.pushOperators(...ops('q 288 0 0 384 50 400 cm /Im0 Do Q'));
+  p1.drawText(SCAN_TEXT, { x: 60, y: 380, size: 12, font, opacity: 0 });
+
+  const form = doc.context.register(
+    doc.context.stream(new TextEncoder().encode('q 1 0 0 1.333 0 0 cm /Im0 Do Q'), {
+      Type: 'XObject',
+      Subtype: 'Form',
+      BBox: [0, 0, 1, 1.333],
+      Matrix: [495, 0, 0, 495, 0, 0],
+      Resources: { XObject: { Im0: image } },
+    }),
+  );
+  const p2 = doc.addPage([595, 842]);
+  p2.node.setXObject(PDFName.of('Im0'), image);
+  p2.node.setXObject(PDFName.of('Fm0'), form);
+  p2.pushOperators(...ops('q 72 0 0 96 50 700 cm /Im0 Do Q q 1 0 0 1 50 20 cm /Fm0 Do Q'));
+
+  if (jpeg) {
+    const img = await doc.embedJpg(jpeg);
+    const p3 = doc.addPage([595, 842]);
+    p3.drawImage(img, { x: 50, y: 400, width: 144, height: (144 * img.height) / img.width });
+  }
+  return doc.save();
+}
+
+/** pdf-lib has no API for raw content; an operator named after the whole snippet writes it verbatim. */
+function ops(code: string): PDFOperator[] {
+  return [PDFOperator.of(code as PDFOperatorNames)];
 }
