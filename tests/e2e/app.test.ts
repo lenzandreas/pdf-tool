@@ -258,3 +258,47 @@ test('compress scales scanned images down and keeps the text layer', async () =>
   assert.equal(downloaded, false);
   await page.close();
 });
+
+test('the compress checkbox in merge and images to PDF shrinks images', async () => {
+  const scan = await makeScan();
+  let page = await open('merge');
+  await upload(page, [{ name: 'scan.pdf', data: scan }, { name: 'sample.pdf', data: sample }]);
+  await page.locator('.file-row').nth(1).waitFor();
+  await page.getByLabel('Compress images').check();
+  await page.getByLabel('Compression').selectOption('strong');
+  let out = await clickAndDownload(page, 'Merge and download');
+  assert.equal((await PDFDocument.load(out)).getPageCount(), 6);
+  // 495 pt at 100 dpi: 688 pixels wide.
+  assert.deepEqual(imageList(out).find((i) => i.page === 1), { page: 1, width: 688, height: 916, color: 'rgb', enc: 'jpeg' });
+  assert.match(pdfText(out, 1), new RegExp(SCAN_TEXT));
+  await page.close();
+
+  // Without the box ticked nothing changes.
+  page = await open('merge');
+  await upload(page, [{ name: 'scan.pdf', data: scan }, { name: 'sample.pdf', data: sample }]);
+  await page.locator('.file-row').nth(1).waitFor();
+  out = await clickAndDownload(page, 'Merge and download');
+  assert.equal(imageList(out).find((i) => i.page === 1)?.width, 1200);
+  await page.close();
+
+  page = await open('images');
+  const photo = await page.evaluate(async () => {
+    const c = new OffscreenCanvas(3000, 4000);
+    const g = c.getContext('2d')!;
+    for (let y = 0; y < 4000; y += 20)
+      for (let x = 0; x < 3000; x += 20) {
+        g.fillStyle = `rgb(${(x * 13) % 256}, ${(y * 7) % 256}, ${((x + y) * 3) % 256})`;
+        g.fillRect(x, y, 20, 20);
+      }
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await upload(page, [{ name: 'photo.jpg', data: new Uint8Array(photo), mime: 'image/jpeg' }]);
+  await page.locator('.thumb').first().waitFor();
+  await page.getByLabel('Compress images').check();
+  out = await clickAndDownload(page, 'Create PDF');
+  const [img] = imageList(out);
+  assert.ok(img.width < 3000 && img.width > 1000, String(img.width));
+  assert.ok(out.length < photo.length / 2, `${out.length} vs ${photo.length}`);
+  await page.close();
+});

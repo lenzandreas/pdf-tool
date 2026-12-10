@@ -7,6 +7,7 @@ import { openWithPdfJs, type PDFDocumentProxy } from '../lib/pdfjs.ts';
 import { buildPdf } from '../lib/ops.ts';
 import { loadPdf } from '../lib/pdfdoc.ts';
 import { ensurePdf } from './merge.ts';
+import { compressOption } from '../ui/compress-option.ts';
 import type { Tool } from './types.ts';
 
 interface Source {
@@ -36,6 +37,7 @@ export const organizeTool: Tool = {
     const tiles = new Map<number, HTMLElement>();
     const nameInput = h('input', { type: 'text', value: 'organized.pdf' });
     const save = h('button', { type: 'button', class: 'btn primary' }, t('organizeButton'));
+    const compress = compressOption();
     const toolbar = h(
       'div',
       { class: 'toolbar' },
@@ -150,11 +152,11 @@ export const organizeTool: Tool = {
     save.addEventListener('click', () =>
       busy(save, status, async () => {
         try {
-          const out = await buildPdf(
+          const built = await buildPdf(
             sources.map((s) => s.bytes),
             items.map((it) => ({ source: it.source, page: it.page, rotate: it.rotate })),
           );
-          download(out, ensurePdf(nameInput.value));
+          download(await compress.apply(built, status), ensurePdf(nameInput.value));
           status.success(t('done'));
         } catch (err) {
           status.fail(err);
@@ -163,7 +165,7 @@ export const organizeTool: Tool = {
     );
 
     work.hidden = true;
-    work.append(h('p', { class: 'hint' }, t('organizeHint')), toolbar, grid, h('div', { class: 'actions' }, field(t('outputName'), nameInput), save));
+    work.append(h('p', { class: 'hint' }, t('organizeHint')), toolbar, grid, h('div', { class: 'actions' }, field(t('outputName'), nameInput), compress.el, save));
     root.append(dropzone({ label: 'dropPdf', accept: 'application/pdf,.pdf', multiple: true, onFiles: addFiles }), work, status.el);
     return () => sources.forEach((s) => void s.pdf.destroy());
   },

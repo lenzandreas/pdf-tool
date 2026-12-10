@@ -4,6 +4,7 @@ import { Status, busy, dropzone, field, iconButton } from '../ui/widgets.ts';
 import { download, isPdf, readBytes } from '../ui/files.ts';
 import { getPageCount, mergePdfs } from '../lib/ops.ts';
 import { parsePageList } from '../lib/ranges.ts';
+import { compressOption } from '../ui/compress-option.ts';
 import type { Tool } from './types.ts';
 
 interface Entry {
@@ -24,6 +25,7 @@ export const mergeTool: Tool = {
     const list = h('ol', { class: 'file-list' });
     const nameInput = h('input', { type: 'text', value: 'merged.pdf' });
     const button = h('button', { type: 'button', class: 'btn primary' }, t('mergeButton'));
+    const compress = compressOption();
 
     const render = () => {
       list.replaceChildren(
@@ -89,7 +91,7 @@ export const mergeTool: Tool = {
             return { bytes: e.bytes, pages: e.pages.trim() ? parsePageList(e.pages, e.pageCount) : undefined };
           });
           current = '';
-          const out = await mergePdfs(files);
+          const out = await compress.apply(await mergePdfs(files), status);
           download(out, ensurePdf(nameInput.value));
           status.success(t('done'));
         } catch (err) {
@@ -102,7 +104,7 @@ export const mergeTool: Tool = {
       dropzone({ label: 'dropPdf', accept: 'application/pdf,.pdf', multiple: true, onFiles: addFiles }),
       h('p', { class: 'hint' }, t('mergeHint')),
       list,
-      h('div', { class: 'actions' }, field(t('outputName'), nameInput), button),
+      h('div', { class: 'actions' }, field(t('outputName'), nameInput), compress.el, button),
       status.el,
     );
     render();

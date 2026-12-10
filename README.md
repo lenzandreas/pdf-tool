@@ -80,6 +80,10 @@ and JPEG 2000. If nothing could be made smaller, the tool says so and
 downloads nothing. A digital signature in the file becomes invalid, as with
 any change to a signed PDF.
 
+**Merge**, **Organize pages** and **Images to PDF** have the same option as a
+**Compress images** checkbox next to the download button (Light, Medium or
+Strong). Phone photos in *Images to PDF* in particular often shrink a lot.
+
 ## Hosting on netcup (or any web space)
 
 The app is a set of static files. You need Node.js 22 or newer only to build it.
