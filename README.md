@@ -1,5 +1,9 @@
 # PDF-Tool
 
+> **PDF-Tool is now part of [PolyTool](https://lenzandreas.github.io/polytool/)**, which can also fill in and sign
+> PDFs, recognise text and convert other files
+> ([source code](https://github.com/lenzandreas/polytool)).
+
 Edit PDFs right in your browser: merge, split, blacken and more.
 **Your files never leave your device.** The web server only delivers the app;
 every PDF is opened, changed and saved inside the browser tab.

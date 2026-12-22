@@ -14,6 +14,7 @@ import type { Tool } from './tools/types.ts';
 
 const TOOLS: Tool[] = [mergeTool, splitTool, redactTool, organizeTool, imagesTool, exportTool, numbersTool, compressTool, metadataTool];
 const REPO = 'https://github.com/lenzandreas/pdf-tool';
+const SUCCESSOR = 'https://lenzandreas.github.io/polytool/';
 
 const app = document.getElementById('app')!;
 let cleanup: (() => void) | void;
@@ -55,6 +56,7 @@ function render(): void {
     h('span', { class: 'badge' }, '🔒 ', t('privacyBadge')),
     langSwitch(),
   );
+  const moved = h('p', { class: 'moved' }, t('moved'), ' ', h('a', { href: SUCCESSOR, rel: 'noopener noreferrer', target: '_blank' }, t('movedLink')));
   const nav = h(
     'nav',
     { class: 'tabs', 'aria-label': t('home') },
@@ -84,7 +86,7 @@ function render(): void {
   }
 
   const footer = h('footer', {}, h('span', {}, t('footer')), ' ', h('a', { href: REPO, rel: 'noopener noreferrer', target: '_blank' }, t('sourceCode')));
-  app.replaceChildren(header, nav, main, footer);
+  app.replaceChildren(header, moved, nav, main, footer);
   window.scrollTo(0, 0);
 }
 

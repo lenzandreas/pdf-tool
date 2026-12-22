@@ -1,5 +1,7 @@
 const en = {
   appName: 'PDF Tool',
+  moved: 'PDF Tool is now part of PolyTool, which can also fill in and sign PDFs, recognise text and convert other files.',
+  movedLink: 'Open PolyTool',
   tagline: 'Edit PDFs right in your browser. Your files never leave your device.',
   privacyBadge: 'Processed locally, nothing is uploaded',
   home: 'All tools',
@@ -183,6 +185,8 @@ export type Key = keyof typeof en;
 
 const de: Record<Key, string> = {
   appName: 'PDF-Tool',
+  moved: 'PDF-Tool ist jetzt Teil von PolyTool. Damit kannst du auch PDFs ausfüllen und unterschreiben, Text erkennen und andere Dateien umwandeln.',
+  movedLink: 'PolyTool öffnen',
   tagline: 'PDFs direkt im Browser bearbeiten. Deine Dateien verlassen nie dein Gerät.',
   privacyBadge: 'Lokale Verarbeitung, kein Upload',
   home: 'Alle Werkzeuge',
